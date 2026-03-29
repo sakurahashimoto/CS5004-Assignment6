@@ -17,6 +17,10 @@ import java.util.List;
 //ステップ2：データを「入れ物」に整理する　名前やメールなどを番号で管理できる HashMap や ArrayList
 //ステップ3：穴埋め（置換）をする　[[first_name]]をリストにある名前に変える
 
+//Main: Starts the application.（入り口）
+//ArgParser: Parsing command-line arguments and loading CSV data.（注文受付とデータ整理）
+//TemplateGenerator: Handles the core logic of replacing placeholders and saving files
+
 /**
  * CSV automatic print system
  */

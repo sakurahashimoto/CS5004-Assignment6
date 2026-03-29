@@ -1,4 +1,4 @@
-// 1. CSVを賢く読み込むための外部ライブラリ（旦那様推奨の道具）
+// CSVを賢く読み込むための外部ライブラリ
 //Java標準の機能だけだと、住所の中のカンマを正しく扱えない。外部のプロが作ったCSV専用の道具箱を借りてくる
 import com.opencsv.CSVReader;
 import com.opencsv.exceptions.CsvException;
@@ -22,9 +22,13 @@ import java.util.List;
  * ArgParser class analyze the arguments passed and check if the arguments are right data
  * Also, read CSV file and store the data
  */
+//takes raw strings from the command line and converts them into organized data structures
+//that the program can easily use
 public class ArgParser {
   //プログラムが作業中にずっと覚えておくべき情報を入れる「箱」
-  // --- フィールド（クラスが保持するデータ） ---
+  //フィールド（クラスが保持するデータ）
+  //メールを作るかどうかの『フラグ（旗）』
+  //デフォルトは false（作らない）ですが、引数に --email があれば true にひっくり返ります
   private boolean generate_email = false;
   private String email_template = "";
   private boolean generate_letter = false;
@@ -43,6 +47,8 @@ public class ArgParser {
    */
   //コンストラクタ
   //プログラムが起動した瞬間、引数（args）を左から右へチェック
+  //Main から渡された args（注文書の束）を、インデックス i を使って左から右へ一つずつスキャン
+  //while ループ: 状況に応じて進む歩数変える　i++ や i+=2
   public ArgParser(String[] args) {
     int i = 0;
     while (i < args.length) {
@@ -68,6 +74,8 @@ public class ArgParser {
       // 解析は専門の部屋（parseCSV）に任せて、指を2つ分（i+=2）一気に進めよう
       if (arg.equals("--email-template") && i + 1 < args.length) {
         try {
+          //--email-template という合言葉を見つけたら、**そのすぐ隣（i+1）**にあるのがファイル名
+          //Files.readString でファイルの中身を読み込んで email_template という箱に保存
           this.email_template = Files.readString(Paths.get(args[i + 1]));
         } catch (IOException ex) {
           this.is_valid = false;
@@ -119,12 +127,21 @@ public class ArgParser {
    */
   //CSV 解析担当
   private void parseCSV(String filePath) {
+    //OpenCSV という外部ライブラリを使う
+    //FileReader はJava標準の道具で、テキストファイルを1文字ずつ読み込む役割
+    //OpenCSV の力を使って、ちゃんとした『表』の形に整えて取り出す
     try (CSVReader reader = new CSVReader(new FileReader(filePath))) {
       // 全データをリストとして一括読み込み
+      //吸い込んだデータを、プログラムが使いやすい形に整理するよ。rowi（行番号）が 0番目（最初）なら『見出し（header）』
+      //の棚へ。それ以外なら『顧客データ（rows）』の棚へ振り分け
       List<String[]> allData = reader.readAll();
-
       for (int rowi = 0; rowi < allData.size(); rowi++) {
+        //リストからデータを取り出すときは、必ず .get() を使うのがルール
+
+        //データを1行分だけ取り出すString[]
         String[] line = allData.get(rowi);
+        //new ArrayList<>() は、メモリの中に新しい空の棚を1つ設置する命令（インスタンス化）
+        //後でデータを加工したり、見出し（header）として使いやすくしたりするため
         ArrayList<String> row = new ArrayList<>();
 
         // 配列（String[]）から ArrayList に詰め替える
@@ -158,14 +175,26 @@ public class ArgParser {
    */
   public boolean IsValid() {
     if (!this.is_valid) return false;
-    if (this.generate_email && this.email_template.isEmpty()) return false;
-    if (this.generate_letter && this.letter_template.isEmpty()) return false;
-    if (this.output_dir.isEmpty()) return false;
-    if (this.header.isEmpty()) return false;
+    if (this.generate_email && this.email_template.isEmpty()) {
+      System.out.println("Email template is not provided");
+      return false;
+    }
+    if (this.generate_letter && this.letter_template.isEmpty()) {
+      System.out.println("Letter template is not provided");
+      return false;
+    }
+    if (this.output_dir.isEmpty()) {
+      System.out.println("Output directory is not provided");
+      return false;
+    }
+    if (this.header.isEmpty()) {
+      System.out.println("CSV is invalid");
+      return false;
+    }
     return true;
   }
 
-  // --- 外部からデータを取得するための窓口（Getter） ---
+  //外部からデータを取得するための窓口（Getter）
   public boolean generateEmail() {
     return this.generate_email;
   }
